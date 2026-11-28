@@ -8,6 +8,11 @@ This integration focuses on robust cloud polling with model-tolerant field mappi
 
 ## Changelog
 
+### v1.2.5
+
+- Fixed Home Assistant unit/device class validation warning for hopper content number by removing incompatible `volume` class while keeping `kg` unit.
+- Fixed the same unit/device class mismatch for total consumption sensor to prevent future Home Assistant 2027.5 compatibility issues.
+
 ### v1.2.4
 
 - Fixed number platform startup by importing `RestoreEntity` from `homeassistant.helpers.restore_state` instead of `homeassistant.components.number`.
