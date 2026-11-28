@@ -191,7 +191,7 @@ SENSORS_BOILER: tuple[IntegrationSensorEntityDescription, ...] = (
         key="hopperdata_2_value",
         name="Total Consumption",
         icon="mdi:counter",
-        device_class=SensorDeviceClass.VOLUME,
+        device_class=None,
         native_unit_of_measurement=UnitOfMass.KILOGRAMS,
         value=lambda data, key: data[key],
     ),
