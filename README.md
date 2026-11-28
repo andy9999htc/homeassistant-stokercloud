@@ -8,6 +8,10 @@ This integration focuses on robust cloud polling with model-tolerant field mappi
 
 ## Changelog
 
+### v1.2.6
+
+- Removed deprecated Home Assistant config flow constant usage (`CONN_CLASS_CLOUD_POLL`) to stay compatible with HA Core 2027.5.
+
 ### v1.2.5
 
 - Fixed Home Assistant unit/device class validation warning for hopper content number by removing incompatible `volume` class while keeping `kg` unit.
