@@ -22,6 +22,10 @@ class TokenInvalid(Exception):
     pass
 
 
+class StokerCloudAuthError(Exception):
+    """Raised when StokerCloud rejects a login or returns no token."""
+
+
 class Client:
     BASE_URL = "https://stokercloud.dk/"
 
@@ -68,19 +72,35 @@ class Client:
         return urljoin(self.BASE_URL, path)
 
     async def refresh_token(self):
+        params = {"user": self.name}
+        if self.api_variant != "v16bck":
+            params["password"] = self.password
+
         async with aiohttp.ClientSession() as session:
             url = self._build_url(
                 f"{self._read_prefix}/login.php",
-                {
-                    "user": self.name,
-                    "password": self.password,
-                },
+                params,
                 include_token=False,
             )
             async with session.get(url) as response:
                 data = await response.json()
-                self.token = data["token"]  # actual token
-                self.state = data["credentials"]  # readonly
+
+        if not isinstance(data, dict):
+            raise StokerCloudAuthError("StokerCloud login returned an invalid response")
+
+        status = data.get("status")
+        if status not in (None, 0, "0"):
+            message = data.get("message") or "unknown error"
+            raise StokerCloudAuthError(
+                f"StokerCloud login failed (status={status}): {message}"
+            )
+
+        token = data.get("token")
+        if not token:
+            raise StokerCloudAuthError("StokerCloud login response did not contain a token")
+
+        self.token = token
+        self.state = data.get("credentials")
 
     async def make_request(self, path, params: dict | None = None, retries: int = 1):
         if self.token is None:

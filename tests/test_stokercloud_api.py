@@ -40,6 +40,7 @@ def _load_api_module():
 API_MODULE = _load_api_module()
 Client = API_MODULE.Client
 TokenInvalid = API_MODULE.TokenInvalid
+StokerCloudAuthError = API_MODULE.StokerCloudAuthError
 
 
 class _FakeResponse:
@@ -107,10 +108,46 @@ class TestStokercloudApi(unittest.IsolatedAsyncioTestCase):
 
         self.assertIn("/v16bck/dataout2/login.php?", self.seen_urls[0])
         self.assertIn("user=user", self.seen_urls[0])
-        self.assertIn("password=pass", self.seen_urls[0])
+        self.assertNotIn("password=", self.seen_urls[0])
         self.assertIn("/v16bck/dataout2/controllerdata2.php?", self.seen_urls[1])
         self.assertIn("screen=b1%2C0%2Cb2%2C5", self.seen_urls[1])
         self.assertIn("token=tok1", self.seen_urls[1])
+
+    async def test_v2_login_includes_password(self):
+        client = Client("user", "pass", api_variant="v2")
+
+        with patch(
+            "custom_components.stokercloud.stokercloud_api.aiohttp.ClientSession",
+            new=self._session_factory([{"token": "tok", "credentials": "rw"}]),
+        ):
+            await client.refresh_token()
+
+        self.assertIn("user=user", self.seen_urls[0])
+        self.assertIn("password=pass", self.seen_urls[0])
+
+    async def test_login_rejection_raises_auth_error(self):
+        client = Client("user", "pass", api_variant="v16bck")
+
+        with patch(
+            "custom_components.stokercloud.stokercloud_api.aiohttp.ClientSession",
+            new=self._session_factory(
+                [{"status": 1, "message": "Bad user or bad password"}]
+            ),
+        ):
+            with self.assertRaisesRegex(
+                StokerCloudAuthError, "Bad user or bad password"
+            ):
+                await client.refresh_token()
+
+    async def test_login_without_token_raises_auth_error(self):
+        client = Client("user", "pass", api_variant="v16bck")
+
+        with patch(
+            "custom_components.stokercloud.stokercloud_api.aiohttp.ClientSession",
+            new=self._session_factory([{"status": 0, "message": "OK"}]),
+        ):
+            with self.assertRaisesRegex(StokerCloudAuthError, "did not contain a token"):
+                await client.refresh_token()
 
     async def test_update_value_uses_v16bckbeta_write_path(self):
         client = Client("user", "pass", api_variant="v16bck")

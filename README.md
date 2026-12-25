@@ -8,6 +8,11 @@ This integration focuses on robust cloud polling with model-tolerant field mappi
 
 ## Changelog
 
+### v1.2.7
+
+- Fixed authentication for the `v16bck` API variant by omitting the unsupported password parameter (issue [#4](https://github.com/andy9999htc/homeassistant-stokercloud/issues/4)).
+- Added clear errors for rejected logins and login responses without a token.
+
 ### v1.2.6
 
 - Removed deprecated Home Assistant config flow constant usage (`CONN_CLASS_CLOUD_POLL`) to stay compatible with HA Core 2027.5.
